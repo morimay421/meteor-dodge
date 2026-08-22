@@ -1,0 +1,42 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Meteor Dodge</title>
+<style>
+:root{--ink:#eaf0ff;--muted:#8892c0}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-family:"Segoe UI",system-ui,sans-serif;color:var(--ink);background:#04050d;padding:10px;text-align:center}
+h1{margin:0;font-size:clamp(20px,5vw,32px)}p{color:var(--muted);margin:2px;font-size:14px}
+canvas{background:#04050d;border:2px solid #17203f;border-radius:12px;touch-action:none;max-width:96vw;cursor:none}
+</style></head><body>
+<h1>☄️ Meteor Dodge</h1>
+<p>Move your ship with mouse or finger. Survive as long as you can — it speeds up!</p>
+<canvas id="c" width="400" height="540"></canvas>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');
+let sx,sy,meteors,stars,t,over,raf,spawnT,best=+(localStorage.getItem('meteorBest')||0);
+function reset(){sx=c.width/2;sy=c.height-70;meteors=[];t=0;over=false;spawnT=0;
+  stars=[...Array(60)].map(()=>({x:Math.random()*c.width,y:Math.random()*c.height,s:Math.random()*1.6+.3}));}
+function spawn(){const r=10+Math.random()*16;meteors.push({x:Math.random()*c.width,y:-r,r,vy:2+Math.random()*2+t*0.002,vx:(Math.random()-.5)*1.5,rot:0,vr:(Math.random()-.5)*.2});}
+function loop(){
+  if(over)return;t++;
+  for(const s of stars){s.y+=s.s;if(s.y>c.height){s.y=0;s.x=Math.random()*c.width;}}
+  spawnT--;if(spawnT<=0){spawn();spawnT=Math.max(10,34-t*0.02);}
+  for(const m of meteors){m.y+=m.vy;m.x+=m.vx;m.rot+=m.vr;}
+  meteors=meteors.filter(m=>m.y<c.height+40);
+  for(const m of meteors){if((m.x-sx)**2+(m.y-sy)**2<(m.r+11)**2)return end();}
+  draw();raf=requestAnimationFrame(loop);
+}
+function draw(){
+  x.clearRect(0,0,c.width,c.height);
+  x.fillStyle='#fff';for(const s of stars){x.globalAlpha=s.s/1.9;x.fillRect(s.x,s.y,s.s,s.s);}x.globalAlpha=1;
+  for(const m of meteors){x.save();x.translate(m.x,m.y);x.rotate(m.rot);x.font=(m.r*2)+'px serif';x.textAlign='center';x.textBaseline='middle';x.fillText('☄️',0,0);x.restore();}
+  x.font='26px serif';x.textAlign='center';x.textBaseline='alphabetic';x.fillText('🚀',sx,sy+10);
+  x.fillStyle='#fff';x.font='bold 20px Segoe UI';x.textAlign='left';x.fillText('Time: '+(t/60).toFixed(1)+'s',10,28);
+}
+function end(){over=true;cancelAnimationFrame(raf);const s=+(t/60).toFixed(1);if(s>best){best=s;localStorage.setItem('meteorBest',best);}
+  x.fillStyle='rgba(0,0,0,.72)';x.fillRect(0,c.height/2-60,c.width,120);
+  x.fillStyle='#fff';x.textAlign='center';x.font='bold 26px Segoe UI';x.fillText('💥 Hit!',c.width/2,c.height/2-8);
+  x.font='bold 15px Segoe UI';x.fillText(`Survived ${s}s · Best ${best}s`,c.width/2,c.height/2+18);x.fillText('Tap to retry',c.width/2,c.height/2+42);}
+function move(cx,cy){const r=c.getBoundingClientRect();sx=Math.max(12,Math.min(c.width-12,(cx-r.left)*(c.width/r.width)));sy=Math.max(30,Math.min(c.height-20,(cy-r.top)*(c.height/r.height)));}
+c.addEventListener('pointermove',e=>{if(!over)move(e.clientX,e.clientY);});
+c.addEventListener('pointerdown',e=>{if(over){reset();loop();}else move(e.clientX,e.clientY);});
+reset();loop();window.__READY__=true;
+</script></body></html>
